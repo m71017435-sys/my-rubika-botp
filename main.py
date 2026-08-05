@@ -10,10 +10,10 @@ import requests
 import json
 import os
 
-BOT_TOKEN = "BHDEHE0NPWDAOUSTSLNXVVCCHVQEQPYIBXETNIUOGESVZLPEXIVATZHMQBWBYOFS"
-OPENROUTER_API_KEY = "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"
+BOT_TOKEN = "BHDEHE0JCQODYTOXERFWMUTOFSROXNZJYOJKJLVQBCBMPVFYGGKPTLBWLLVCJAAW"
+OPENROUTER_API_KEY = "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"
 
-MODEL = "nex-agi/nex-n2-pro:free"
+MODEL = "openrouter/free"
 
 BOT_NAME = "Icarus"
 MODEL_NAME = "Nova 130"
@@ -104,23 +104,41 @@ def ask_ai(uid, text):
         ]
     }
 
-    r = requests.post(
-        "https://openrouter.ai/api/v1/chat/completions",
-        headers={
-            "Authorization": f"Bearer {OPENROUTER_API_KEY}",
-            "Content-Type": "application/json"
-        },
-        json=data
-    )
+    try:
+        r = requests.post(
+            "https://openrouter.ai/api/v1/chat/completions",
+            headers={
+                "Authorization": f"Bearer {OPENROUTER_API_KEY}",
+                "Content-Type": "application/json",
+                "HTTP-Referer": "https://localhost",
+                "X-Title": BOT_NAME
+            },
+            json=data,
+            timeout=60
+        )
 
-    answer = r.json()["choices"][0]["message"]["content"]
+        print("=" * 40)
+        print("STATUS:", r.status_code)
+        print("RESPONSE:")
+        print(r.text)
+        print("=" * 40)
 
-    memory[uid].append({"role": "user", "content": text})
-    memory[uid].append({"role": "assistant", "content": answer})
+        result = r.json()
 
-    save_file("memory.json", memory)
+        if "choices" not in result:
+            return f"❌ OpenRouter Error:\n{json.dumps(result, ensure_ascii=False, indent=2)}"
 
-    return answer
+        answer = result["choices"][0]["message"]["content"]
+
+        memory[uid].append({"role": "user", "content": text})
+        memory[uid].append({"role": "assistant", "content": answer})
+
+        save_file("memory.json", memory)
+
+        return answer
+
+    except Exception as e:
+        return f"❌ Exception:\n{e}"
 
 
 # ------------------
